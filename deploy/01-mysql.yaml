@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  labels: {app: mysql}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: mysql}
+  template:
+    metadata:
+      labels: {app: mysql}
+    spec:
+      containers:
+      - name: mysql
+        image: mysql:8.0
+        imagePullPolicy: IfNotPresent
+        args: ["--innodb-buffer-pool-size=134217728", "--performance-schema=OFF"]
+        env:
+        - name: MYSQL_ROOT_PASSWORD
+          value: "newbee123"
+        - name: MYSQL_DATABASE
+          value: "newbee_mall_db"
+        ports:
+        - containerPort: 3306
+        resources:
+          requests: {cpu: 200m, memory: 384Mi}
+          limits: {cpu: "1", memory: 640Mi}
+        readinessProbe:
+          tcpSocket: {port: 3306}
+          initialDelaySeconds: 20
+          periodSeconds: 5
+        volumeMounts:
+        - name: data
+          mountPath: /var/lib/mysql
+        - name: initdb
+          mountPath: /docker-entrypoint-initdb.d
+      volumes:
+      - name: data
+        hostPath: {path: /root/mall/mysql-data, type: DirectoryOrCreate}
+      - name: initdb
+        configMap: {name: mysql-initdb}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+spec:
+  selector: {app: mysql}
+  ports:
+  - port: 3306
+    targetPort: 3306
