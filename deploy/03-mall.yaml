@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: newbee-mall
+  labels: {app: newbee-mall}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: newbee-mall}
+  template:
+    metadata:
+      labels: {app: newbee-mall}
+    spec:
+      containers:
+      - name: newbee-mall
+        image: newbee-mall:1.0
+        imagePullPolicy: Never
+        env:
+        - name: DB_PASSWORD
+          value: "newbee123"
+        - name: JAVA_OPTS
+          value: "-Xms256m -Xmx256m"
+        ports:
+        - containerPort: 28089
+        resources:
+          requests: {cpu: 100m, memory: 384Mi}
+          limits: {cpu: "1", memory: 768Mi}
+        startupProbe:
+          httpGet: {path: /actuator/health, port: 28089}
+          periodSeconds: 5
+          failureThreshold: 30
+        readinessProbe:
+          httpGet: {path: /actuator/health, port: 28089}
+          periodSeconds: 10
+        livenessProbe:
+          httpGet: {path: /actuator/health, port: 28089}
+          periodSeconds: 15
+          failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: newbee-mall
+spec:
+  type: NodePort
+  selector: {app: newbee-mall}
+  ports:
+  - port: 28089
+    targetPort: 28089
+    nodePort: 30089
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: newbee-mall-headless
+spec:
+  clusterIP: None
+  selector: {app: newbee-mall}
+  ports:
+  - port: 28089
+    targetPort: 28089
